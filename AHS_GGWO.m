@@ -102,7 +102,7 @@ for i = 1:nPop
         GlobalBest = wolves(i).Best;
     end
 end
-fprintf('初始化完成');
+fprintf('初始化完成\n');
 wolves = PGDetermineDomination(wolves);
 rep = wolves(~[wolves.IsDominated]);
 
@@ -388,6 +388,7 @@ for it = 1:MaxIt
 
     BestCost(it, :) = GlobalBest.Cost'; 
     BestSumCost(it) = sum(GlobalBest.Cost);
+    disp(['迭代次数: ', num2str(it)]);
     if it == MaxIt
         disp(['最终结果: 迭代 ', num2str(it), '/', num2str(MaxIt)...
                 ' | 成本分量: [', num2str(GlobalBest.Cost(1)), ', ', ...
@@ -694,3 +695,4 @@ function rep = UpdateRepWithGA(rep, model, VarMin, VarMax, nRep, CostFunction)
         rep = rep(idx(1:nRep));
     end
 end
+
