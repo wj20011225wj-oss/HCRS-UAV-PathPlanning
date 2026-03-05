@@ -102,7 +102,7 @@ for i = 1:nPop
         GlobalBest = wolves(i).Best;
     end
 end
-fprintf('初始化完成\n');
+fprintf('初始化完成');
 wolves = PGDetermineDomination(wolves);
 rep = wolves(~[wolves.IsDominated]);
 
@@ -128,7 +128,8 @@ for k = 1:num_drones
 end
 prevBestCost = inf; 
 for it = 1:MaxIt
-    a = 2 - it*(2/MaxIt);  
+    a = 2 - it*(2/MaxIt); 
+    % === AHS-GGWO: Adaptive Operator Switching Logic === 
     if it > 1
         improvement = (prevBestCost - BestSumCost(it-1)) / prevBestCost;
         
@@ -165,8 +166,8 @@ for it = 1:MaxIt
         VarMin.phi = phi0 - AngleRange;       
         VarMax.phi = phi0 + AngleRange; 
                
-
-     
+        % Extract elite non-dominated solutions from the evolutionary external archive 
+        % to act as leaders (alpha, beta, delta) and guide the underlying GWO search.
         multi_new_leaders = selectLeadersFromRep(rep, M);
         if numel(multi_new_leaders) < 3
             multi_new_leaders(end+1:3) = multi_new_leaders(end);
@@ -327,6 +328,9 @@ for it = 1:MaxIt
         all_cart = [drone_sols.CartPosition];
         total_cost = CostFunction(all_cart);
         
+        % === Cooperative Recombination Mechanism ===
+        % If spatial-temporal collision is detected (cost is inf), trigger dynamic correction
+        % by probabilistically resampling path segments from different Pareto fronts.
         if any(isinf(total_cost))
             for k = 1:num_drones
                 fronts = drone_fronts{k}.Front;
@@ -361,9 +365,11 @@ for it = 1:MaxIt
     combined = [rep ; wolves];  
     combined = PGDetermineDomination(combined);
     combined = combined(~[combined.IsDominated]);
+    % === Evolutionary External Archive Update Rules ===
     rep = UpdateRepWithGA(combined, model, VarMin, VarMax, nRep, CostFunction);
     rep = PGDetermineDomination(rep);
     rep = rep(~[rep.IsDominated]);
+    % Trim the combined archive based on evaluation metrics to maintain diversity
     if numel(rep) > nRep
         sum_costs = arrayfun(@(w) sum(w.Cost), rep);  
         [~, sorted_idx] = sort(sum_costs);  
@@ -388,7 +394,6 @@ for it = 1:MaxIt
 
     BestCost(it, :) = GlobalBest.Cost'; 
     BestSumCost(it) = sum(GlobalBest.Cost);
-    disp(['迭代次数: ', num2str(it)]);
     if it == MaxIt
         disp(['最终结果: 迭代 ', num2str(it), '/', num2str(MaxIt)...
                 ' | 成本分量: [', num2str(GlobalBest.Cost(1)), ', ', ...
@@ -695,4 +700,3 @@ function rep = UpdateRepWithGA(rep, model, VarMin, VarMax, nRep, CostFunction)
         rep = rep(idx(1:nRep));
     end
 end
-
